@@ -20,6 +20,19 @@ ROC-AUC 0.444, accuracy 0.567, and upward-class F1 0.715. Adding sentiment gave
 ROC-AUC 0.421, accuracy 0.556, and F1 0.697. Delta AUC was -0.023; a paired
 2,000-resample bootstrap gave a descriptive 95% interval of [-0.098, 0.049].
 
+## Related work
+
+Tetlock (2007) connected media pessimism with stock-market activity, motivating
+a test of news-based signals. Loughran and McDonald (2011) showed why general
+sentiment dictionaries can misread financial language. Malo et al. (2014)
+introduced the human-annotated Financial PhraseBank; Araci (2019) developed
+FinBERT, and the ProsusAI checkpoint used here was fine-tuned on PhraseBank.
+Yang, Liu, and Wang (2023) introduced FinGPT, emphasizing financial-data
+curation and lightweight adaptation. Dong, Fan, and Peng (2024) introduced
+FNSPID and reported modest sentiment gains in some forecasting settings. This
+project keeps the price features and test dates fixed while adding one frozen
+FinBERT sentiment feature.
+
 ## Data and method
 
 The news input derives from the pinned FNSPID release, and adjusted closes
@@ -70,6 +83,9 @@ trading profitability.
 
 ## Verified sources
 
+- Tetlock, P. C. (2007). Giving content to investor sentiment: The role of
+  media in the stock market. *The Journal of Finance, 62*(3), 1139–1168.
+  [doi:10.1111/j.1540-6261.2007.01232.x](https://doi.org/10.1111/j.1540-6261.2007.01232.x).
 - Araci, D. (2019). *FinBERT: Financial sentiment analysis with pre-trained
   language models*. [arXiv:1908.10063](https://arxiv.org/abs/1908.10063).
 - Dong, Z., Fan, X., & Peng, Z. (2024). *FNSPID: A comprehensive financial
@@ -77,6 +93,12 @@ trading profitability.
 - Loughran, T., & McDonald, B. (2011). When is a liability not a liability?
   Textual analysis, dictionaries, and 10-Ks. *The Journal of Finance, 66*(1),
   35–65.
+- Malo, P., Sinha, A., Korhonen, P., Wallenius, J., & Takala, P. (2014).
+  Good debt or bad debt: Detecting semantic orientations in economic texts.
+  *Journal of the Association for Information Science and Technology, 65*(4),
+  782–796. [doi:10.1002/asi.23062](https://doi.org/10.1002/asi.23062).
+- Yang, H., Liu, X.-Y., & Wang, C. D. (2023). *FinGPT: Open-source financial
+  large language models*. [arXiv:2306.06031](https://arxiv.org/abs/2306.06031).
 - [ProsusAI/finbert](https://huggingface.co/ProsusAI/finbert), model revision
   `0bc2ac10dda6929bcb1f77ccc43c7ec5c424f031`.
 - Pinned FNSPID news and AAPL prices: see
