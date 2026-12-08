@@ -1,0 +1,83 @@
+{
+  "news_source": "https://huggingface.co/datasets/Zihan1004/FNSPID/resolve/bf9189c41527198897d1af3e17b1a0095279fc45/Stock_news/All_external.csv",
+  "nasdaq_news_source": "https://huggingface.co/datasets/Zihan1004/FNSPID/resolve/bf9189c41527198897d1af3e17b1a0095279fc45/Stock_news/nasdaq_exteral_data.csv",
+  "price_source": "https://raw.githubusercontent.com/Zdong104/FNSPID_Financial_News_Dataset/4054842ec476953b30ee874d4b7e8eea786a21fa/data_processor/stock_price_data_raw/aapl.csv",
+  "source_scan": "raw subset reused; see original scan log",
+  "raw_rows_by_year": {
+    "2020": 473
+  },
+  "nasdaq_source_scan": "raw subset reused; see original scan log",
+  "nasdaq_raw_rows_by_year": {
+    "2022": 3094,
+    "2023": 5771
+  },
+  "news_cleaning": {
+    "duplicate_headline": 1147,
+    "clean_rows": 8185,
+    "unique_calendar_dates": 638,
+    "first_date": "2020-03-09",
+    "last_date": "2023-12-16",
+    "clean_rows_by_year": {
+      "2020": 464,
+      "2022": 2847,
+      "2023": 4874
+    },
+    "midnight_timestamp_by_year": {
+      "2020": 455,
+      "2022": 2847,
+      "2023": 4860
+    },
+    "dropped_future_explicit_date_in_headline_rows": 6,
+    "future_explicit_date_examples": [
+      {
+        "source_date": "2023-12-11",
+        "title_mentioned_date": "2023-12-12",
+        "lead_days": 1,
+        "headline": "After Hours Most Active for Dec 12, 2023 : AAPL, HST, CRH, COTY, MSFT, CCCC, BMY, QQQ, BAC, COMP, CMCSA, F",
+        "url": "https://www.nasdaq.com/articles/after-hours-most-active-for-dec-12-2023-%3A-aapl-hst-crh-coty-msft-cccc-bmy-qqq-bac-comp"
+      },
+      {
+        "source_date": "2023-12-12",
+        "title_mentioned_date": "2023-12-13",
+        "lead_days": 1,
+        "headline": "After Hours Most Active for Dec 13, 2023 : RIVN, T, TLT, PM, CIM, NRDY, F, AMZN, MO, AAPL, MRTX, QQQ",
+        "url": "https://www.nasdaq.com/articles/after-hours-most-active-for-dec-13-2023-%3A-rivn-t-tlt-pm-cim-nrdy-f-amzn-mo-aapl-mrtx-qqq"
+      },
+      {
+        "source_date": "2023-12-14",
+        "title_mentioned_date": "2023-12-15",
+        "lead_days": 1,
+        "headline": "After Hours Most Active for Dec 15, 2023 : UBER, LCID, PFE, KO, AAPL, PCG, EBAY, ALK, MSFT, SEE, CSCO, XP",
+        "url": "https://www.nasdaq.com/articles/after-hours-most-active-for-dec-15-2023-%3A-uber-lcid-pfe-ko-aapl-pcg-ebay-alk-msft-see-csco"
+      },
+      {
+        "source_date": "2023-12-16",
+        "title_mentioned_date": "2023-12-18",
+        "lead_days": 2,
+        "headline": "After Hours Most Active for Dec 18, 2023 : PACB, AAPL, VTIP, EDAP, FTNT, AMZN, HPE, SKT, VZ, MRK, BVN, PFE",
+        "url": "https://www.nasdaq.com/articles/after-hours-most-active-for-dec-18-2023-%3A-pacb-aapl-vtip-edap-ftnt-amzn-hpe-skt-vz-mrk-bvn"
+      },
+      {
+        "source_date": "2023-12-16",
+        "title_mentioned_date": "2023-12-19",
+        "lead_days": 3,
+        "headline": "Company News for Dec 19, 2023",
+        "url": "https://www.nasdaq.com/articles/company-news-for-dec-19-2023"
+      }
+    ]
+  },
+  "price": {
+    "rows": 1006,
+    "first_date": "2020-01-02",
+    "last_date": "2023-12-29"
+  },
+  "sha256": {
+    "aapl_news_2020_2023_raw_subset.csv": "907408bb149a4cae2d4466287380c4fdbbdd0f4f682a4d0b1fd7d39a06dcd9ee",
+    "aapl_nasdaq_2020_2023_raw_subset.csv": "76612eadaec10187caf92eb7c1e68ecceaa85af4e271983e0282580430091304",
+    "aapl_news_2020_2023_clean.csv": "99b30e663557f839919ba0ce6e830c6439eac833ccb10aa2aa4bbf81c83a93f3",
+    "aapl_news_date_flags.csv": "8762356cf7fb96c7fefcc44dc3d61c3af45e1994b2669c031605308296c8aeaf",
+    "aapl_price_source.csv": "26fe1719554cefa6fc0dcefe85d8d4d57d6763867e60a8c09781ab05954662db",
+    "aapl_prices_2020_2023_clean.csv": "efb73301690564f80ae18fa1329f0b449d8a48c9e28642ef480a49a895419521"
+  },
+  "caution": "The Nasdaq source was read through its contiguous AAPL block, not the full 23.2 GB file. Verify the AAPL count against a complete distribution. Publication timestamps still require plausibility checks before trading-session assignment."
+}

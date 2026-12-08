@@ -1,0 +1,88 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\begin{document}
+\title{Does Financial News Sentiment Improve Next-Day AAPL Direction?}
+\author{\IEEEauthorblockN{Yuxin Hu}
+\IEEEauthorblockA{DATASCI 507 Final Project\\University of Michigan}}
+\maketitle
+\begin{abstract}
+We test whether frozen FinBERT headline sentiment adds predictive value beyond historical prices for next-session AAPL direction. The pinned 2020--2023 extract contains 8,185 headlines and yields 448 news-bearing modeling sessions. On 90 chronological held-out sessions, price-only logistic regression achieved ROC-AUC 0.444; adding sentiment gave 0.421 (Delta AUC -0.023). Accuracy was 0.567 versus 0.556; upward-class F1 was 0.715 versus 0.697. The bootstrap interval includes zero, so the direction of the difference is uncertain.
+\end{abstract}
+\begin{IEEEkeywords}
+FinBERT, financial news, AAPL, sentiment analysis, logistic regression
+\end{IEEEkeywords}
+
+\section{Introduction}
+Financial headlines may capture earnings, product, and regulatory information before it is fully reflected in prices. Historical prices provide a strong and transparent baseline. This project asks whether a frozen financial-language model supplies useful additional information for predicting the direction of AAPL's next trading-session adjusted-close return. The comparison is predictive; it does not estimate a causal news effect or trading profit.
+
+\section{Related Work}
+Loughran and McDonald showed that financial text has domain-specific meanings that can mislead general-purpose sentiment tools \cite{loughran2011}. Araci introduced FinBERT for financial sentiment analysis \cite{araci2019}; this study uses the published ProsusAI checkpoint without fine-tuning \cite{prosus2026}. FNSPID combines news and stock-price data for financial modeling and reports that sentiment can add modest predictive information in some settings \cite{dong2024}. Our narrower test holds the price features, target, and test dates fixed while adding one sentiment feature.
+
+\section{Data and Methods}
+\subsection{Data and timing}
+The supplied AAPL extract contains 8,185 cleaned headlines from the pinned FNSPID release and 1,006 adjusted-close price sessions from the FNSPID authors' pinned price CSV \cite{fnspiddata,pricesource}. The news extract covers 2020, 2022, and 2023, with no 2021 news; 2020 coverage is limited to March--June. The upstream preparation removed duplicate URLs and headlines, invalid rows, and six titles that explicitly mention a future date relative to their source timestamp. Of the retained headlines, 8,162 have exactly midnight UTC recorded. We treat those values as date-only, since publication-time precision is unverified, and assign them to the first price session strictly after their source date. The other 23 timestamps use the first NYSE session whose scheduled close occurs at or after publication, including early-close days. News after a close or on a nontrading day moves forward. Remaining source-date errors are still possible.
+
+\subsection{Features, label, and models}
+For each news-bearing session $t$, the frozen FinBERT checkpoint returns positive, negative, and neutral probabilities for every headline. We compute the daily mean score
+\begin{equation}
+s_t=\frac{1}{n_t}\sum_{i=1}^{n_t}\left(P_{it}(\mathrm{positive})-P_{it}(\mathrm{negative})\right).
+\end{equation}
+Price features are the most recent adjusted-close return, the five-session cumulative return, and the sample standard deviation of the latest five daily returns. The binary target is $y_t=\mathbf{1}[r_{t+1}>0]$; zero returns belong to class 0. Model A is an $L_2$ logistic regression with the three price features. Model B is a separate $L_2$ logistic regression with the same features plus $s_t$. Both use $C=1$, a 0.5 classification threshold, and a StandardScaler fit on training rows only.
+
+\subsection{Evaluation}
+Features are calculated on the continuous price series before joining news. The matched sessions are sorted by date and split chronologically 80/20 without shuffling. A training row is dropped if its next-session label reaches the test period. Both models therefore use the same 357 training sessions and 90 held-out test sessions (from 2023-08-11 through 2023-12-18). The test contains 36 down/zero and 54 up sessions. We report accuracy, upward-class F1, ROC-AUC, and $\Delta\mathrm{AUC}=\mathrm{AUC}(B)-\mathrm{AUC}(A)$. A paired 2,000-resample bootstrap describes uncertainty in $\Delta\mathrm{AUC}$; it is exploratory because adjacent sessions may be dependent.
+
+\section{Results}
+\subsection{FinBERT output}
+The frozen \texttt{ProsusAI/finbert} model ran on CPU with batch size 16. Loading took 19.97 seconds and inference over 8,185 headlines took 364.77 seconds. Predicted classes were 1516 positive (18.5\%), 1752 negative (21.4\%), and 4917 neutral (60.1\%). The headline score $P(\mathrm{positive})-P(\mathrm{negative})$ had mean -0.012, sample standard deviation 0.507, minimum -0.968, and maximum 0.941. Fig.~\ref{fig:sentiment} shows the distribution of daily mean scores over the 448 matched modeling sessions.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../outputs/sentiment_distribution.png}
+\caption{Daily mean FinBERT sentiment on news-bearing AAPL sessions used for modeling.}
+\label{fig:sentiment}
+\end{figure}
+
+\subsection{Held-out prediction}
+Table~\ref{tab:metrics} compares the models on identical test dates. The majority-class accuracy on these 90 days is 0.600. Adding sentiment decreased ROC-AUC by 0.023. Accuracy changed by -0.011 and upward F1 by -0.018. Both accuracies fell below the test-set majority-class baseline. Both ROC-AUC values were below 0.5. The paired bootstrap 95\% interval for $\Delta\mathrm{AUC}$ is [-0.098, 0.049]; this interval is descriptive rather than a guarantee of generalization. Fig.~\ref{fig:roc} shows the test ROC curves.
+
+\begin{table}[t]
+\centering
+\caption{Held-out test metrics on 90 AAPL sessions}
+\label{tab:metrics}
+\begin{tabular}{lccc}
+\toprule
+Model & Accuracy & Upward F1 & ROC-AUC\\
+\midrule
+Price only (A) & 0.567 & 0.715 & 0.444\\
+Price + sentiment (B) & 0.556 & 0.697 & 0.421\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../outputs/roc_curves.png}
+\caption{ROC curves for both models on the same chronological test sessions.}
+\label{fig:roc}
+\end{figure}
+
+\section{Limitations}
+The analysis includes only AAPL sessions with news, so it does not describe all trading days. Missing 2021 news and uneven 2020 coverage limit temporal generalization. Most publication times have date-only precision, and some source-date errors may remain despite conservative alignment. Sentiment is averaged across headlines, ignoring source quality and within-session timing. A single 90-session test, one classifier, and one stock make small performance differences uncertain. The analysis does not estimate transaction costs, profitability, or causality.
+
+\section{Conclusion}
+On the 90-session chronological test, adding sentiment decreased ROC-AUC relative to the price-only model (0.444 versus 0.421; $\Delta\mathrm{AUC}=-0.023$). The bootstrap interval includes zero, so the direction of the difference is uncertain. This narrow predictive result does not establish a profitable or causal trading effect.
+
+\begin{thebibliography}{00}
+\bibitem{loughran2011} T. Loughran and B. McDonald, ``When is a liability not a liability? Textual analysis, dictionaries, and 10-Ks,'' \emph{The Journal of Finance}, vol. 66, no. 1, pp. 35--65, 2011.
+\bibitem{araci2019} D. Araci, ``FinBERT: Financial sentiment analysis with pre-trained language models,'' arXiv:1908.10063, 2019.
+\bibitem{prosus2026} ProsusAI, ``finbert,'' Hugging Face model repository. [Online]. Available: \url{https://huggingface.co/ProsusAI/finbert}
+\bibitem{dong2024} Z. Dong, X. Fan, and Z. Peng, ``FNSPID: A comprehensive financial news dataset in time series,'' arXiv:2402.06698, 2024.
+\bibitem{fnspiddata} Z. Dong \emph{et al.}, ``FNSPID dataset,'' Hugging Face, revision bf9189c4, 2024. [Online]. Available: \url{https://huggingface.co/datasets/Zihan1004/FNSPID}
+\bibitem{pricesource} Z. Dong \emph{et al.}, ``AAPL stock-price data,'' FNSPID GitHub repository, commit 4054842e. Full source hashes and links are recorded in the companion data manifest.
+\end{thebibliography}
+\end{document}

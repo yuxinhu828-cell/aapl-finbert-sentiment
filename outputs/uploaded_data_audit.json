@@ -1,0 +1,176 @@
+{
+  "created_at": "2026-12-08T07:20:48.228968+00:00",
+  "source_files": {
+    "news": "data\\inputs\\aapl_news_2020_2023_clean.csv",
+    "prices": "data\\inputs\\aapl_prices_2020_2023_clean.csv"
+  },
+  "news_audit": {
+    "input_rows": 8185,
+    "invalid_rows_removed": 0,
+    "rows_before_url_deduplication": 8185,
+    "rows_after_url_deduplication": 8185,
+    "rows_before_headline_deduplication": 8185,
+    "rows_after_headline_deduplication": 8185,
+    "unresolved_or_out_of_range_rows_removed": 0,
+    "aligned_rows": 8185,
+    "source_year_counts": {
+      "2020": 464,
+      "2022": 2847,
+      "2023": 4874
+    },
+    "source_years_without_news": [
+      "2021"
+    ],
+    "midnight_utc_rows_treated_as_date_only": 8162,
+    "alignment_type_counts": {
+      "date_only": 8162,
+      "timestamped": 23
+    },
+    "post_cutoff_feature_violations": 0,
+    "rule": {
+      "session_source": "uploaded continuous AAPL price-session dates",
+      "date_only": "first eligible session strictly after source date",
+      "timestamped": "first uploaded session close at or after publication",
+      "close_timezone": "actual XNYS scheduled close, including early closes",
+      "after_close_weekend_holiday": "next eligible price session"
+    }
+  },
+  "price_audit": {
+    "rows": 1006,
+    "first_session": "2020-01-02",
+    "last_session": "2023-12-29"
+  },
+  "shared_model_sessions": {
+    "total": {
+      "total": 448,
+      "down_or_zero": 210,
+      "up": 238
+    },
+    "date_range": {
+      "start": "2020-03-10",
+      "end": "2023-12-18"
+    },
+    "interpretation": "Both planned models use this same post-cleaning, post-feature, post-label session table."
+  },
+  "chronological_split": {
+    "fraction": 0.8,
+    "split_index_before_label_guard": 358,
+    "train_before_label_guard": {
+      "total": 358,
+      "down_or_zero": 174,
+      "up": 184
+    },
+    "training_after_label_guard": {
+      "total": 357,
+      "down_or_zero": 174,
+      "up": 183,
+      "date_range": {
+        "start": "2020-03-10",
+        "end": "2023-08-09"
+      }
+    },
+    "test": {
+      "total": 90,
+      "down_or_zero": 36,
+      "up": 54,
+      "date_range": {
+        "start": "2023-08-11",
+        "end": "2023-12-18"
+      }
+    },
+    "same_test_sessions_for_model_a_and_model_b": true,
+    "test_session_count": 90,
+    "test_sessions": [
+      "2023-08-11",
+      "2023-08-14",
+      "2023-08-15",
+      "2023-08-16",
+      "2023-08-17",
+      "2023-08-18",
+      "2023-08-21",
+      "2023-08-22",
+      "2023-08-23",
+      "2023-08-24",
+      "2023-08-25",
+      "2023-08-28",
+      "2023-08-29",
+      "2023-08-30",
+      "2023-08-31",
+      "2023-09-01",
+      "2023-09-05",
+      "2023-09-06",
+      "2023-09-07",
+      "2023-09-08",
+      "2023-09-11",
+      "2023-09-12",
+      "2023-09-13",
+      "2023-09-14",
+      "2023-09-15",
+      "2023-09-18",
+      "2023-09-19",
+      "2023-09-20",
+      "2023-09-21",
+      "2023-09-22",
+      "2023-09-25",
+      "2023-09-26",
+      "2023-09-27",
+      "2023-09-28",
+      "2023-09-29",
+      "2023-10-02",
+      "2023-10-03",
+      "2023-10-04",
+      "2023-10-05",
+      "2023-10-06",
+      "2023-10-09",
+      "2023-10-10",
+      "2023-10-11",
+      "2023-10-12",
+      "2023-10-13",
+      "2023-10-16",
+      "2023-10-17",
+      "2023-10-18",
+      "2023-10-19",
+      "2023-10-20",
+      "2023-10-23",
+      "2023-10-24",
+      "2023-10-25",
+      "2023-10-26",
+      "2023-10-27",
+      "2023-10-30",
+      "2023-10-31",
+      "2023-11-01",
+      "2023-11-02",
+      "2023-11-03",
+      "2023-11-06",
+      "2023-11-07",
+      "2023-11-08",
+      "2023-11-09",
+      "2023-11-10",
+      "2023-11-13",
+      "2023-11-14",
+      "2023-11-15",
+      "2023-11-16",
+      "2023-11-17",
+      "2023-11-20",
+      "2023-11-21",
+      "2023-11-22",
+      "2023-11-24",
+      "2023-11-27",
+      "2023-11-28",
+      "2023-11-29",
+      "2023-11-30",
+      "2023-12-01",
+      "2023-12-04",
+      "2023-12-05",
+      "2023-12-06",
+      "2023-12-07",
+      "2023-12-08",
+      "2023-12-11",
+      "2023-12-12",
+      "2023-12-13",
+      "2023-12-14",
+      "2023-12-15",
+      "2023-12-18"
+    ]
+  }
+}

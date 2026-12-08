@@ -1,0 +1,13 @@
+{
+  "created_at": "2026-12-08T07:20:58.090745+00:00",
+  "python_version": "3.13.14",
+  "numpy_version": "2.3.4",
+  "pandas_version": "2.3.3",
+  "scikit_learn_version": "1.7.2",
+  "chronological_split": true,
+  "shuffle": false,
+  "standard_scaler_fit_on": "training rows only",
+  "same_rows_and_labels_for_models": true,
+  "train_test_date_overlap": false,
+  "training_label_guard": "drop training rows whose next session is on or after test start"
+}

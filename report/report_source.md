@@ -1,0 +1,83 @@
+# Does Financial News Sentiment Improve Next-Day AAPL Direction?
+
+Yuxin Hu — DATASCI 507 Final Project
+
+The authoritative editable IEEE conference source is
+[`report_source.tex`](report_source.tex), generated from
+[`report_template.tex`](report_template.tex) and executed outputs by
+`python scripts/build_ieee_report.py`. The submitted PDF is
+[`final_report.pdf`](final_report.pdf). This Markdown copy records the key
+results for review.
+
+## Abstract
+
+We tested whether the frozen ProsusAI/finbert model's daily headline sentiment
+adds predictive value beyond historical prices for next-session AAPL direction.
+The pinned extract contains 8,185 cleaned headlines and 1,006 price sessions.
+After alignment and feature construction, 448 news-bearing sessions remained;
+the chronological test set contains 90. The price-only logistic regression had
+ROC-AUC 0.444, accuracy 0.567, and upward-class F1 0.715. Adding sentiment gave
+ROC-AUC 0.421, accuracy 0.556, and F1 0.697. Delta AUC was -0.023; a paired
+2,000-resample bootstrap gave a descriptive 95% interval of [-0.098, 0.049].
+
+## Data and method
+
+The news input derives from the pinned FNSPID release, and adjusted closes
+from the authors' pinned AAPL price file. No news records occur in 2021. A
+total of 8,162 of 8,185 headlines have midnight UTC timestamps, treated as
+date-only and assigned to the first eligible price session strictly after the
+source date. The other 23 timestamps use the first actual NYSE close at or
+after publication, including early-close sessions. The upstream cleaning
+excluded six headlines naming a later date than their source timestamp.
+
+For a headline, score = P(positive) - P(negative); the session feature is its
+mean over headlines aligned to that date. Model A has recent adjusted-close
+return, five-session momentum, and five-session sample volatility. Model B
+adds daily sentiment. The label is 1 when the next-session return is positive
+and 0 otherwise. Both models are L2 logistic regressions with C=1 and a
+training-only StandardScaler. Matched sessions are split 80/20 in date order,
+without shuffling. A training row is removed if its target reaches the test
+period, leaving 357 training and 90 identical test sessions. The test spans
+2023-08-11 through 2023-12-18 and has 36 down/zero and 54 up labels.
+
+## Executed results
+
+Frozen FinBERT inference ran on CPU, batch size 16, with an actual model load
+time of 19.97 seconds and inference time of 364.77 seconds for all 8,185
+headlines. Predicted classes were 1,516 positive (18.5%), 1,752 negative
+(21.4%), and 4,917 neutral (60.1%). The headline score had mean -0.0115,
+sample SD 0.5066, minimum -0.9677, and maximum 0.9415.
+
+| Held-out metric | Price only | Price + FinBERT | Difference |
+| --- | ---: | ---: | ---: |
+| Accuracy | 0.567 | 0.556 | -0.011 |
+| Upward F1 | 0.715 | 0.697 | -0.018 |
+| ROC-AUC | 0.444 | 0.421 | -0.023 |
+
+The 90-day majority-class accuracy is 0.600. Both models' accuracies are
+below it, and both AUCs are below 0.5. In this specified test, sentiment did
+not improve the model. The bootstrap interval includes zero, so the sign of a
+small difference is uncertain. See the PDF for the sentiment distribution and
+ROC figures.
+
+## Limitations
+
+Only news-bearing AAPL sessions are tested. The source omits 2021 news and
+most publication times lack reliable intraday precision; residual source-date
+errors may remain. One stock, one split, and 90 test days limit
+generalization. These predictive metrics do not establish causality or
+trading profitability.
+
+## Verified sources
+
+- Araci, D. (2019). *FinBERT: Financial sentiment analysis with pre-trained
+  language models*. [arXiv:1908.10063](https://arxiv.org/abs/1908.10063).
+- Dong, Z., Fan, X., & Peng, Z. (2024). *FNSPID: A comprehensive financial
+  news dataset in time series*. [arXiv:2402.06698](https://arxiv.org/abs/2402.06698).
+- Loughran, T., & McDonald, B. (2011). When is a liability not a liability?
+  Textual analysis, dictionaries, and 10-Ks. *The Journal of Finance, 66*(1),
+  35–65.
+- [ProsusAI/finbert](https://huggingface.co/ProsusAI/finbert), model revision
+  `0bc2ac10dda6929bcb1f77ccc43c7ec5c424f031`.
+- Pinned FNSPID news and AAPL prices: see
+  [`data/inputs/source_data_audit.json`](../data/inputs/source_data_audit.json).

@@ -1,0 +1,15 @@
+{
+  "created_at": "2026-12-08T07:17:08.328260+00:00",
+  "model_id": "ProsusAI/finbert",
+  "device": "cpu",
+  "batch_size": 16,
+  "headline_count": 8185,
+  "reused_cached_rows": 0,
+  "newly_inferred_rows": 8185,
+  "model_load_seconds": 19.97493109991774,
+  "inference_seconds_for_new_rows": 364.7742247998249,
+  "python_version": "3.13.14",
+  "torch_version": "2.15.0+cpu",
+  "probability_sum_tolerance": 1e-05,
+  "model_revision": "0bc2ac10dda6929bcb1f77ccc43c7ec5c424f031"
+}

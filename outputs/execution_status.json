@@ -1,0 +1,22 @@
+{
+  "status": "final_experiment_completed",
+  "created_at": "2026-12-08T07:18:30Z",
+  "uploaded_final_data_available": true,
+  "shared_model_sessions": 448,
+  "held_out_test_sessions": 90,
+  "final_experiment_completed": true,
+  "blocker": "none",
+  "final_metrics_claimed": true,
+  "model_id": "ProsusAI/finbert",
+  "model_device": "cpu",
+  "headline_scores": 8185,
+  "model_metrics_verified": true,
+  "pilot_is_final_dataset": false,
+  "pilot_source_rows": 911,
+  "pilot_absolute_date_rows": 721,
+  "pilot_rows_after_url_deduplication": 720,
+  "required_next_action": "none",
+  "network_probe": "Earlier network attempts are preserved in data_access_attempt.json; the final FinBERT cache and analysis outputs are now present and verified.",
+  "implementation_available": true,
+  "data_audit_available": true
+}

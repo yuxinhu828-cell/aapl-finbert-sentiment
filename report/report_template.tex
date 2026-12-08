@@ -1,0 +1,88 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\begin{document}
+\title{Does Financial News Sentiment Improve Next-Day AAPL Direction?}
+\author{\IEEEauthorblockN{Yuxin Hu}
+\IEEEauthorblockA{DATASCI 507 Final Project\\University of Michigan}}
+\maketitle
+\begin{abstract}
+@@ABSTRACT@@
+\end{abstract}
+\begin{IEEEkeywords}
+FinBERT, financial news, AAPL, sentiment analysis, logistic regression
+\end{IEEEkeywords}
+
+\section{Introduction}
+Financial headlines may capture earnings, product, and regulatory information before it is fully reflected in prices. Historical prices provide a strong and transparent baseline. This project asks whether a frozen financial-language model supplies useful additional information for predicting the direction of AAPL's next trading-session adjusted-close return. The comparison is predictive; it does not estimate a causal news effect or trading profit.
+
+\section{Related Work}
+Loughran and McDonald showed that financial text has domain-specific meanings that can mislead general-purpose sentiment tools \cite{loughran2011}. Araci introduced FinBERT for financial sentiment analysis \cite{araci2019}; this study uses the published ProsusAI checkpoint without fine-tuning \cite{prosus2026}. FNSPID combines news and stock-price data for financial modeling and reports that sentiment can add modest predictive information in some settings \cite{dong2024}. Our narrower test holds the price features, target, and test dates fixed while adding one sentiment feature.
+
+\section{Data and Methods}
+\subsection{Data and timing}
+The supplied AAPL extract contains 8,185 cleaned headlines from the pinned FNSPID release and 1,006 adjusted-close price sessions from the FNSPID authors' pinned price CSV \cite{fnspiddata,pricesource}. The news extract covers 2020, 2022, and 2023, with no 2021 news; 2020 coverage is limited to March--June. The upstream preparation removed duplicate URLs and headlines, invalid rows, and six titles that explicitly mention a future date relative to their source timestamp. Of the retained headlines, 8,162 have exactly midnight UTC recorded. We treat those values as date-only, since publication-time precision is unverified, and assign them to the first price session strictly after their source date. The other 23 timestamps use the first NYSE session whose scheduled close occurs at or after publication, including early-close days. News after a close or on a nontrading day moves forward. Remaining source-date errors are still possible.
+
+\subsection{Features, label, and models}
+For each news-bearing session $t$, the frozen FinBERT checkpoint returns positive, negative, and neutral probabilities for every headline. We compute the daily mean score
+\begin{equation}
+s_t=\frac{1}{n_t}\sum_{i=1}^{n_t}\left(P_{it}(\mathrm{positive})-P_{it}(\mathrm{negative})\right).
+\end{equation}
+Price features are the most recent adjusted-close return, the five-session cumulative return, and the sample standard deviation of the latest five daily returns. The binary target is $y_t=\mathbf{1}[r_{t+1}>0]$; zero returns belong to class 0. Model A is an $L_2$ logistic regression with the three price features. Model B is a separate $L_2$ logistic regression with the same features plus $s_t$. Both use $C=1$, a 0.5 classification threshold, and a StandardScaler fit on training rows only.
+
+\subsection{Evaluation}
+Features are calculated on the continuous price series before joining news. The matched sessions are sorted by date and split chronologically 80/20 without shuffling. A training row is dropped if its next-session label reaches the test period. Both models therefore use the same @@TRAIN@@ training sessions and @@TEST@@ held-out test sessions (from @@TEST_START@@ through @@TEST_END@@). The test contains @@TEST_DOWN@@ down/zero and @@TEST_UP@@ up sessions. We report accuracy, upward-class F1, ROC-AUC, and $\Delta\mathrm{AUC}=\mathrm{AUC}(B)-\mathrm{AUC}(A)$. A paired 2,000-resample bootstrap describes uncertainty in $\Delta\mathrm{AUC}$; it is exploratory because adjacent sessions may be dependent.
+
+\section{Results}
+\subsection{FinBERT output}
+The frozen \texttt{ProsusAI/finbert} model ran on @@DEVICE@@ with batch size @@BATCH@@. Loading took @@LOAD_TIME@@ seconds and inference over @@HEADLINES@@ headlines took @@INFER_TIME@@ seconds. Predicted classes were @@POS_COUNT@@ positive (@@POS_PCT@@\%), @@NEG_COUNT@@ negative (@@NEG_PCT@@\%), and @@NEU_COUNT@@ neutral (@@NEU_PCT@@\%). The headline score $P(\mathrm{positive})-P(\mathrm{negative})$ had mean @@SCORE_MEAN@@, sample standard deviation @@SCORE_SD@@, minimum @@SCORE_MIN@@, and maximum @@SCORE_MAX@@. Fig.~\ref{fig:sentiment} shows the distribution of daily mean scores over the @@MATCHED@@ matched modeling sessions.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../outputs/sentiment_distribution.png}
+\caption{Daily mean FinBERT sentiment on news-bearing AAPL sessions used for modeling.}
+\label{fig:sentiment}
+\end{figure}
+
+\subsection{Held-out prediction}
+Table~\ref{tab:metrics} compares the models on identical test dates. The majority-class accuracy on these @@TEST@@ days is @@MAJORITY@@. @@RESULT_INTERPRETATION@@ The paired bootstrap 95\% interval for $\Delta\mathrm{AUC}$ is [@@CI_LOW@@, @@CI_HIGH@@]; this interval is descriptive rather than a guarantee of generalization. Fig.~\ref{fig:roc} shows the test ROC curves.
+
+\begin{table}[t]
+\centering
+\caption{Held-out test metrics on @@TEST@@ AAPL sessions}
+\label{tab:metrics}
+\begin{tabular}{lccc}
+\toprule
+Model & Accuracy & Upward F1 & ROC-AUC\\
+\midrule
+Price only (A) & @@A_ACC@@ & @@A_F1@@ & @@A_AUC@@\\
+Price + sentiment (B) & @@B_ACC@@ & @@B_F1@@ & @@B_AUC@@\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../outputs/roc_curves.png}
+\caption{ROC curves for both models on the same chronological test sessions.}
+\label{fig:roc}
+\end{figure}
+
+\section{Limitations}
+The analysis includes only AAPL sessions with news, so it does not describe all trading days. Missing 2021 news and uneven 2020 coverage limit temporal generalization. Most publication times have date-only precision, and some source-date errors may remain despite conservative alignment. Sentiment is averaged across headlines, ignoring source quality and within-session timing. A single 90-session test, one classifier, and one stock make small performance differences uncertain. The analysis does not estimate transaction costs, profitability, or causality.
+
+\section{Conclusion}
+@@CONCLUSION@@
+
+\begin{thebibliography}{00}
+\bibitem{loughran2011} T. Loughran and B. McDonald, ``When is a liability not a liability? Textual analysis, dictionaries, and 10-Ks,'' \emph{The Journal of Finance}, vol. 66, no. 1, pp. 35--65, 2011.
+\bibitem{araci2019} D. Araci, ``FinBERT: Financial sentiment analysis with pre-trained language models,'' arXiv:1908.10063, 2019.
+\bibitem{prosus2026} ProsusAI, ``finbert,'' Hugging Face model repository. [Online]. Available: \url{https://huggingface.co/ProsusAI/finbert}
+\bibitem{dong2024} Z. Dong, X. Fan, and Z. Peng, ``FNSPID: A comprehensive financial news dataset in time series,'' arXiv:2402.06698, 2024.
+\bibitem{fnspiddata} Z. Dong \emph{et al.}, ``FNSPID dataset,'' Hugging Face, revision bf9189c4, 2024. [Online]. Available: \url{https://huggingface.co/datasets/Zihan1004/FNSPID}
+\bibitem{pricesource} Z. Dong \emph{et al.}, ``AAPL stock-price data,'' FNSPID GitHub repository, commit 4054842e. Full source hashes and links are recorded in the companion data manifest.
+\end{thebibliography}
+\end{document}
