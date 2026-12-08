@@ -6,6 +6,7 @@ from __future__ import annotations
 import shutil
 import zipfile
 from pathlib import Path
+
 ROOT = Path(__file__).resolve().parents[1]
 DESTINATION = ROOT.parent / "huyuxin.zip"
 BACKUP = ROOT.parent / "huyuxin_before_fix.zip"
