@@ -1,9 +1,0 @@
-evidence_item,value,provenance,final_modeling_result
-pilot_headlines,100,proposal_reported,false
-pilot_positive_predictions,15,proposal_reported,false
-pilot_negative_predictions,8,proposal_reported,false
-pilot_neutral_predictions,77,proposal_reported,false
-pilot_sentiment_mean,0.0902,proposal_reported,false
-pilot_sentiment_sample_standard_deviation,0.3411,proposal_reported,false
-pilot_probability_sum_minimum,0.99999988,proposal_reported,false
-pilot_probability_sum_maximum,1.00000012,proposal_reported,false
