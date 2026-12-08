@@ -20,11 +20,33 @@ FinBERT, financial news, AAPL, sentiment analysis, logistic regression
 Financial headlines may capture earnings, product, and regulatory information before it is fully reflected in prices. Tetlock's study of media pessimism and market activity motivates testing whether text contains predictive information \cite{tetlock2007}. Historical prices provide a transparent baseline. This project asks whether a frozen financial-language model supplies useful additional information for predicting the direction of AAPL's next trading-session adjusted-close return. The comparison is predictive; it does not estimate a causal news effect or trading profit.
 
 \section{Related Work}
-Loughran and McDonald showed that financial vocabulary can mislead general-purpose sentiment dictionaries \cite{loughran2011}. Malo \emph{et al.} introduced the human-annotated Financial PhraseBank for financial sentiment classification \cite{malo2014}. Araci's FinBERT work established domain-adapted language modeling for this task \cite{araci2019}; the published ProsusAI checkpoint was fine-tuned using PhraseBank \cite{prosus2026}. More recently, FinGPT emphasized financial-data curation and lightweight adaptation in an open-source language-model framework \cite{yang2023}. FNSPID integrates financial news with prices and reports modest sentiment gains in some forecasting settings \cite{dong2024}. Our simpler, frozen-classifier test holds price features, target, and test dates fixed while adding one daily sentiment feature; it does not fine-tune or compare language-model architectures.
+Financial sentiment analysis has moved from word counts toward models trained on financial language. Loughran and McDonald showed that general-purpose sentiment dictionaries can misread terms used in financial documents \cite{loughran2011}. Malo \emph{et al.} introduced the human-annotated Financial PhraseBank as a benchmark for classifying financial sentences \cite{malo2014}. Araci's FinBERT work applied domain-adapted language modeling to financial sentiment \cite{araci2019}, and the ProsusAI checkpoint used here was fine-tuned on PhraseBank \cite{prosus2026}. These studies support measuring financial tone, but accurate sentence-level sentiment does not by itself establish predictive value for next-session stock direction.
+
+Recent work connects financial text more directly with forecasting. FinGPT emphasizes curated financial data and lightweight model adaptation \cite{yang2023}. FNSPID combines time-aligned news and prices and reports modest gains from sentiment in a transformer-based forecasting experiment \cite{dong2024}. Those settings differ from a single-stock, frozen-classifier test, so their gains cannot be assumed to transfer to our model. We instead hold AAPL price features, target labels, and chronological test dates fixed, then add only one daily mean FinBERT score to a separate logistic regression. This isolates the incremental predictive value of that feature in the specified comparison; it does not test fine-tuning or alternative forecasting architectures.
 
 \section{Data and Methods}
 \subsection{Data and timing}
 The supplied AAPL extract contains 8,185 cleaned headlines from the pinned FNSPID release and 1,006 adjusted-close price sessions from the FNSPID authors' pinned price CSV \cite{fnspiddata,pricesource}. The news extract covers 2020, 2022, and 2023, with no 2021 news; 2020 coverage is limited to March--June. The upstream preparation removed duplicate URLs and headlines, invalid rows, and six titles that explicitly mention a future date relative to their source timestamp. Of the retained headlines, 8,162 have exactly midnight UTC recorded. We treat those values as date-only, since publication-time precision is unverified, and assign them to the first price session strictly after their source date. The other 23 timestamps use the first NYSE session whose scheduled close occurs at or after publication, including early-close days. News after a close or on a nontrading day moves forward. Remaining source-date errors are still possible.
+
+The audit was performed before model fitting so that the timing rule and the sample size could be checked independently of the predictions. Table~\ref{tab:audit} records the main gates. After alignment, the pipeline aggregates headlines by session, computes price features on the continuous price series, constructs the next-session label, and removes rows with incomplete features. Thus the 1,006 price sessions are the available price history, not the number of evaluated examples.
+
+\begin{table}[t]
+\centering
+\caption{Data audit and sample construction}
+\label{tab:audit}
+\begin{tabular}{lr}
+\toprule
+Audit or construction step & Count\\
+\midrule
+Price sessions & @@PRICE_ROWS@@\\
+Cleaned news rows & @@NEWS_ROWS@@\\
+Date-only UTC timestamps & @@DATE_ONLY@@\\
+Timestamped records & @@TIMESTAMPED@@\\
+Post-cutoff feature violations & @@POST_CUTOFF@@\\
+Shared modeling sessions & @@MATCHED@@\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 Table~\ref{tab:coverage} reports the uneven source-year coverage. The 2023 headlines account for @@YEAR_2023_PCT@@\% of the cleaned news sample, while 2021 contributes no observations. This matters when interpreting a test period entirely in 2023: performance across a continuous four-year news history was not evaluated.
 
@@ -51,12 +73,16 @@ s_t=\frac{1}{n_t}\sum_{i=1}^{n_t}\left(P_{it}(\mathrm{positive})-P_{it}(\mathrm{
 \end{equation}
 Price features are the most recent adjusted-close return, the five-session cumulative return, and the sample standard deviation of the latest five daily returns. The binary target is $y_t=\mathbf{1}[r_{t+1}>0]$; zero returns belong to class 0. Model A is an $L_2$ logistic regression with the three price features. Model B is a separate $L_2$ logistic regression with the same features plus $s_t$. Both use $C=1$, a 0.5 classification threshold, and a StandardScaler fit on training rows only.
 
+The modeling table contains @@MATCHED@@ sessions from @@FULL_START@@ through @@FULL_END@@, including @@FULL_DOWN@@ down/zero labels and @@FULL_UP@@ upward labels (an upward share of @@FULL_UP_PCT@@\%). The class definition is intentionally based on the sign of the next adjusted-close return, so the experiment evaluates direction rather than return magnitude. No headline from a date after the prediction cutoff is allowed into a session's feature aggregate.
+
 \subsection{Evaluation}
-Features are calculated on the continuous price series before joining news. The matched sessions are sorted by date and split chronologically 80/20 without shuffling. A training row is dropped if its next-session label reaches the test period. Both models therefore use the same @@TRAIN@@ training sessions and @@TEST@@ held-out test sessions (from @@TEST_START@@ through @@TEST_END@@). The test contains @@TEST_DOWN@@ down/zero and @@TEST_UP@@ up sessions. We report accuracy, upward-class F1, ROC-AUC, and $\Delta\mathrm{AUC}=\mathrm{AUC}(B)-\mathrm{AUC}(A)$. A paired 2,000-resample bootstrap describes uncertainty in $\Delta\mathrm{AUC}$; it is exploratory because adjacent sessions may be dependent.
+Features are calculated on the continuous price series before joining news. The matched sessions are sorted by date and split chronologically 80/20 without shuffling. The split index is @@SPLIT_INDEX@@ before the label guard; one row is removed from the training side because its next-session label would reach the test period. Both models therefore use the same @@TRAIN@@ training sessions (including @@TRAIN_DOWN@@ down/zero and @@TRAIN_UP@@ up) and @@TEST@@ held-out test sessions (from @@TEST_START@@ through @@TEST_END@@). The test contains @@TEST_DOWN@@ down/zero and @@TEST_UP@@ up sessions, so upward labels make up @@TEST_UP_PCT@@\% of the test.
+
+The held-out test set contained @@TEST@@ AAPL trading sessions. Both models were fitted on exactly the same training rows and evaluated on exactly the same test dates; this makes the model comparison paired rather than a comparison of different samples. We report accuracy, upward-class F1, ROC-AUC, and $\Delta\mathrm{AUC}=\mathrm{AUC}(B)-\mathrm{AUC}(A)$. A paired 2,000-resample bootstrap describes uncertainty in $\Delta\mathrm{AUC}$; it is exploratory because adjacent sessions may be dependent.
 
 \section{Results}
 \subsection{FinBERT output}
-The frozen \texttt{ProsusAI/finbert} model ran on @@DEVICE@@ with batch size @@BATCH@@. Loading took @@LOAD_TIME@@ seconds and inference over @@HEADLINES@@ headlines took @@INFER_TIME@@ seconds. Predicted classes were @@POS_COUNT@@ positive (@@POS_PCT@@\%), @@NEG_COUNT@@ negative (@@NEG_PCT@@\%), and @@NEU_COUNT@@ neutral (@@NEU_PCT@@\%). The headline score $P(\mathrm{positive})-P(\mathrm{negative})$ had mean @@SCORE_MEAN@@, sample standard deviation @@SCORE_SD@@, minimum @@SCORE_MIN@@, and maximum @@SCORE_MAX@@. Fig.~\ref{fig:sentiment} shows the distribution of daily mean scores over the @@MATCHED@@ matched modeling sessions.
+The frozen \texttt{ProsusAI/finbert} model ran on @@DEVICE@@ with batch size @@BATCH@@ and pinned revision prefix \texttt{@@MODEL_REVISION@@}. Loading took @@LOAD_TIME@@ seconds and inference over @@HEADLINES@@ headlines took @@INFER_TIME@@ seconds. Predicted classes were @@POS_COUNT@@ positive (@@POS_PCT@@\%), @@NEG_COUNT@@ negative (@@NEG_PCT@@\%), and @@NEU_COUNT@@ neutral (@@NEU_PCT@@\%). The headline score $P(\mathrm{positive})-P(\mathrm{negative})$ had mean @@SCORE_MEAN@@, sample standard deviation @@SCORE_SD@@, minimum @@SCORE_MIN@@, and maximum @@SCORE_MAX@@. Fig.~\ref{fig:sentiment} shows the distribution of daily mean scores over the @@MATCHED@@ matched modeling sessions. The distribution is centered close to zero, so the feature contributes a graded score rather than a simple assumption that most headlines are positive or negative.
 
 \begin{figure}[t]
 \centering
@@ -65,8 +91,15 @@ The frozen \texttt{ProsusAI/finbert} model ran on @@DEVICE@@ with batch size @@B
 \label{fig:sentiment}
 \end{figure}
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../outputs/label_distribution.png}
+\caption{Next-session direction labels in the @@MATCHED@@ matched modeling sessions. Down includes zero returns.}
+\label{fig:labels}
+\end{figure}
+
 \subsection{Held-out prediction}
-Table~\ref{tab:metrics} compares the models on identical test dates with an always-up majority-class baseline. This baseline has accuracy @@MAJORITY@@ and upward-class F1 @@MAJORITY_F1@@. @@RESULT_INTERPRETATION@@ The paired bootstrap 95\% interval for $\Delta\mathrm{AUC}$ is [@@CI_LOW@@, @@CI_HIGH@@]; this interval is descriptive rather than a guarantee of generalization. Figs.~\ref{fig:metricbars} and \ref{fig:roc} show the metric comparison and ROC curves.
+Table~\ref{tab:metrics} compares the models on identical test dates with an always-up majority-class baseline. This baseline has accuracy @@MAJORITY@@ and upward-class F1 @@MAJORITY_F1@@. Figure~\ref{fig:labels} provides the corresponding class balance for all matched sessions, while the test itself is more upward-heavy (54 of 90 sessions). @@RESULT_INTERPRETATION@@ The paired bootstrap 95\% interval for $\Delta\mathrm{AUC}$ is [@@CI_LOW@@, @@CI_HIGH@@]; this interval is descriptive rather than a guarantee of generalization. Figs.~\ref{fig:metricbars} and \ref{fig:roc} show the metric comparison and ROC curves.
 
 \begin{table}[t]
 \centering
@@ -79,6 +112,7 @@ Model & Accuracy & Upward F1 & ROC-AUC\\
 Always up & @@MAJORITY@@ & @@MAJORITY_F1@@ & 0.500\\
 Price only (A) & @@A_ACC@@ & @@A_F1@@ & @@A_AUC@@\\
 Price + sentiment (B) & @@B_ACC@@ & @@B_F1@@ & @@B_AUC@@\\
+\textit{B minus A} & @@DELTA_ACC@@ & @@DELTA_F1@@ & @@SIGNED_DELTA_AUC@@\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -100,6 +134,8 @@ Price + sentiment (B) & @@B_ACC@@ & @@B_F1@@ & @@B_AUC@@\\
 \subsection{Classification errors}
 The test set contains @@TEST_UP@@ up and @@TEST_DOWN@@ down/zero sessions. At the 0.5 threshold, Model A correctly identified @@A_TP@@ up sessions but only @@A_TN@@ down/zero sessions; it made @@A_FP@@ false-up and @@A_FN@@ false-down predictions. Model B correctly identified @@B_TP@@ up and @@B_TN@@ down/zero sessions, with @@B_FP@@ false-up and @@B_FN@@ false-down predictions. Adding sentiment therefore reduced false-up errors by @@FP_REDUCTION@@ but increased false-down errors by @@FN_INCREASE@@. Fig.~\ref{fig:confusion} displays these counts. The apparently high upward F1 scores must be read alongside the class imbalance and the models' tendency to predict the upward class.
 
+Model A predicted the upward class on @@A_PRED_UP@@ of the 90 test sessions and was correct on @@A_CORRECT@@; Model B predicted upward on @@B_PRED_UP@@ and was correct on @@B_CORRECT@@. The extra sentiment feature moved some probabilities across the 0.5 threshold, but it did not create a consistent ranking advantage. This distinction explains why a model can have an upward-class F1 that looks moderate while its ROC-AUC remains below 0.5.
+
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{../outputs/confusion_matrices.png}
@@ -108,7 +144,7 @@ The test set contains @@TEST_UP@@ up and @@TEST_DOWN@@ down/zero sessions. At th
 \end{figure}
 
 \subsection{Interpretation}
-The price-only model already underperformed the always-up baseline on accuracy and upward F1. Its ROC-AUC below 0.5 also indicates poor ranking on this held-out sample. The additional sentiment feature did not repair that weakness: its ROC-AUC was lower by @@DELTA_AUC@@ and its accuracy and F1 were also lower. Because the paired bootstrap interval spans zero, this result does not establish that sentiment is generally harmful. It supports only the narrower conclusion that the specified frozen-score feature did not improve these two fitted logistic regressions on the selected test dates.
+The price-only model already underperformed the always-up baseline on accuracy and upward F1. Its ROC-AUC below 0.5 also indicates poor ranking on this held-out sample. The additional sentiment feature did not repair that weakness: its ROC-AUC was lower by @@DELTA_AUC@@ and its accuracy and F1 were also lower. Because the paired bootstrap interval spans zero, this result does not establish that sentiment is generally harmful. It supports only the narrower conclusion that the specified frozen-score feature did not improve these two fitted logistic regressions on the selected test dates. The test has only 90 sessions, so a small difference in performance should not be interpreted with high confidence; a longer period, repeated temporal splits, or additional stocks would be needed for a stronger claim.
 
 \section{Limitations}
 The analysis includes only AAPL sessions with news, so it does not describe all trading days. Missing 2021 news, limited 2020 coverage, and the concentration of observations in 2023 limit temporal generalization. Most publication times have date-only precision, and some source-date errors may remain despite conservative alignment. The one-session delay for date-only records reduces one form of look-ahead risk but can also discard timely information. Sentiment is averaged across headlines, ignoring source quality, within-session timing, and the number of articles beyond the mean. A single 90-session test, one stock, one split, and a frozen classifier make small performance differences uncertain. The paired bootstrap resamples sessions as if independent; serial dependence could make its interval too narrow. No transaction costs, trading returns, or causal effects are estimated.

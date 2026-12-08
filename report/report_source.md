@@ -22,16 +22,24 @@ ROC-AUC 0.421, accuracy 0.556, and F1 0.697. Delta AUC was -0.023; a paired
 
 ## Related work
 
-Tetlock (2007) connected media pessimism with stock-market activity, motivating
-a test of news-based signals. Loughran and McDonald (2011) showed why general
-sentiment dictionaries can misread financial language. Malo et al. (2014)
-introduced the human-annotated Financial PhraseBank; Araci (2019) developed
-FinBERT, and the ProsusAI checkpoint used here was fine-tuned on PhraseBank.
-Yang, Liu, and Wang (2023) introduced FinGPT, emphasizing financial-data
-curation and lightweight adaptation. Dong, Fan, and Peng (2024) introduced
-FNSPID and reported modest sentiment gains in some forecasting settings. This
-project keeps the price features and test dates fixed while adding one frozen
-FinBERT sentiment feature.
+Financial sentiment analysis has moved from word counts toward models trained
+on financial language. Loughran and McDonald (2011) showed that general
+sentiment dictionaries can misread financial terms. Malo et al. (2014)
+introduced the human-annotated Financial PhraseBank for sentence-level
+classification. Araci (2019) applied domain-adapted language modeling in
+FinBERT; the ProsusAI checkpoint used here was fine-tuned on PhraseBank.
+Reliable sentiment classification alone does not establish whether the score
+predicts next-session stock direction.
+
+More recent work links financial text with forecasting. FinGPT emphasizes
+financial-data curation and lightweight model adaptation (Yang, Liu, & Wang,
+2023). FNSPID combines time-aligned news and prices and reports modest
+sentiment gains in a transformer-based forecasting experiment (Dong, Fan, &
+Peng, 2024). Those settings differ from our single-stock test. We hold the
+AAPL price features, labels, and chronological test dates fixed, adding only
+one daily mean score from frozen FinBERT to a separate logistic regression.
+This isolates the feature's incremental value without testing fine-tuning or
+alternative forecasting architectures.
 
 ## Data and method
 
@@ -93,8 +101,8 @@ ROC-AUC 0.500.
 
 Adding sentiment reduced false-up errors by two but increased false-down
 errors by three. Both models mainly predicted the upward class. The PDF has
-four figures: daily sentiment distribution, fitted-model metric comparison,
-ROC curves, and the two confusion matrices.
+five figures: daily sentiment distribution, next-session label distribution,
+fitted-model metric comparison, ROC curves, and the two confusion matrices.
 
 ## Limitations
 
