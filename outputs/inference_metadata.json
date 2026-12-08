@@ -1,6 +1,7 @@
 {
   "created_at": "2026-12-08T07:17:08.328260+00:00",
   "model_id": "ProsusAI/finbert",
+  "model_revision": "0bc2ac10dda6929bcb1f77ccc43c7ec5c424f031",
   "device": "cpu",
   "batch_size": 16,
   "headline_count": 8185,

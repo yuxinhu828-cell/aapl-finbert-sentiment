@@ -35,7 +35,10 @@ def main() -> int:
         raise ValueError("Modeling and audit sample counts differ.")
     if sample["test_rows"] != audit["chronological_split"]["test"]["total"]:
         raise ValueError("Modeling and audit test counts differ.")
-    for image in ("sentiment_distribution.png", "roc_curves.png"):
+    for image in (
+        "sentiment_distribution.png", "roc_curves.png",
+        "model_metric_comparison.png", "confusion_matrices.png",
+    ):
         if not (outputs / image).exists():
             raise FileNotFoundError(f"Missing model figure: {image}")
     a = metrics["models"]["Model A (price only)"]
@@ -43,6 +46,22 @@ def main() -> int:
     delta = metrics["delta_auc_model_b_minus_a"]
     low, high = metrics["delta_auc_paired_bootstrap_95ci"]
     test = audit["chronological_split"]["test"]
+    year_counts = audit["news_audit"]["source_year_counts"]
+    if sum(year_counts.values()) != len(scores):
+        raise ValueError("Source-year counts differ from scored headlines.")
+    if a["y_true"] != b["y_true"] or len(a["y_true"]) != sample["test_rows"]:
+        raise ValueError("Model test labels do not match.")
+    def errors(model: dict) -> tuple[int, int, int, int]:
+        pairs = list(zip(model["y_true"], model["prediction"], strict=True))
+        tn = sum(y == 0 and p == 0 for y, p in pairs)
+        fp = sum(y == 0 and p == 1 for y, p in pairs)
+        fn = sum(y == 1 and p == 0 for y, p in pairs)
+        tp = sum(y == 1 and p == 1 for y, p in pairs)
+        return tn, fp, fn, tp
+    a_tn, a_fp, a_fn, a_tp = errors(a)
+    b_tn, b_fp, b_fn, b_tp = errors(b)
+    if a_tn + a_fp != test["down_or_zero"] or a_fn + a_tp != test["up"]:
+        raise ValueError("Confusion counts differ from test label counts.")
     classes = scores["predicted_sentiment"].value_counts()
     n = len(scores)
     pct = lambda value: f"{100 * value / n:.1f}"
@@ -110,7 +129,10 @@ def main() -> int:
         "SCORE_MIN": f"{scores.sentiment_score.min():.3f}",
         "SCORE_MAX": f"{scores.sentiment_score.max():.3f}",
         "MATCHED": sample["full_matched_rows"],
+        **{f"YEAR_{year}": year_counts.get(year, 0) for year in ("2020", "2022", "2023")},
+        **{f"YEAR_{year}_PCT": f"{100 * year_counts.get(year, 0) / n:.1f}" for year in ("2020", "2022", "2023")},
         "MAJORITY": f"{max(test['up'], test['down_or_zero']) / sample['test_rows']:.3f}",
+        "MAJORITY_F1": f"{2 * test['up'] / (2 * test['up'] + test['down_or_zero']):.3f}",
         "RESULT_INTERPRETATION": comparison,
         "CI_LOW": f"{low:.3f}",
         "CI_HIGH": f"{high:.3f}",
@@ -120,6 +142,11 @@ def main() -> int:
         "B_ACC": f"{b['accuracy']:.3f}",
         "B_F1": f"{b['f1_upward']:.3f}",
         "B_AUC": f"{b['roc_auc']:.3f}",
+        "A_TN": a_tn, "A_FP": a_fp, "A_FN": a_fn, "A_TP": a_tp,
+        "B_TN": b_tn, "B_FP": b_fp, "B_FN": b_fn, "B_TP": b_tp,
+        "FP_REDUCTION": a_fp - b_fp,
+        "FN_INCREASE": b_fn - a_fn,
+        "DELTA_AUC": f"{abs(delta):.3f}",
         "CONCLUSION": conclusion,
     }
     report_dir = args.report_path.parent.resolve()

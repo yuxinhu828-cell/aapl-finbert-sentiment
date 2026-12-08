@@ -43,6 +43,17 @@ source date. The other 23 timestamps use the first actual NYSE close at or
 after publication, including early-close sessions. The upstream cleaning
 excluded six headlines naming a later date than their source timestamp.
 
+| Source year | Cleaned headlines | Share |
+| --- | ---: | ---: |
+| 2020 | 464 | 5.7% |
+| 2021 | 0 | 0.0% |
+| 2022 | 2,847 | 34.8% |
+| 2023 | 4,874 | 59.5% |
+
+The source is discontinuous, and the test period is wholly in 2023. The
+reported holdout does not evaluate performance across a continuous four-year
+news history.
+
 For a headline, score = P(positive) - P(negative); the session feature is its
 mean over headlines aligned to that date. Model A has recent adjusted-close
 return, five-session momentum, and five-session sample volatility. Model B
@@ -61,25 +72,40 @@ headlines. Predicted classes were 1,516 positive (18.5%), 1,752 negative
 (21.4%), and 4,917 neutral (60.1%). The headline score had mean -0.0115,
 sample SD 0.5066, minimum -0.9677, and maximum 0.9415.
 
-| Held-out metric | Price only | Price + FinBERT | Difference |
-| --- | ---: | ---: | ---: |
-| Accuracy | 0.567 | 0.556 | -0.011 |
-| Upward F1 | 0.715 | 0.697 | -0.018 |
-| ROC-AUC | 0.444 | 0.421 | -0.023 |
+| Held-out metric | Always up | Price only | Price + FinBERT | B minus A |
+| --- | ---: | ---: | ---: | ---: |
+| Accuracy | 0.600 | 0.567 | 0.556 | -0.011 |
+| Upward F1 | 0.750 | 0.715 | 0.697 | -0.018 |
+| ROC-AUC | 0.500 | 0.444 | 0.421 | -0.023 |
 
 The 90-day majority-class accuracy is 0.600. Both models' accuracies are
 below it, and both AUCs are below 0.5. In this specified test, sentiment did
 not improve the model. The bootstrap interval includes zero, so the sign of a
-small difference is uncertain. See the PDF for the sentiment distribution and
-ROC figures.
+small difference is uncertain. The constant-score always-up baseline has
+ROC-AUC 0.500.
+
+| Test errors (actual / predicted) | Price only | Price + FinBERT |
+| --- | ---: | ---: |
+| True down/zero | 2 | 4 |
+| False up | 34 | 32 |
+| False down/zero | 5 | 8 |
+| True up | 49 | 46 |
+
+Adding sentiment reduced false-up errors by two but increased false-down
+errors by three. Both models mainly predicted the upward class. The PDF has
+four figures: daily sentiment distribution, fitted-model metric comparison,
+ROC curves, and the two confusion matrices.
 
 ## Limitations
 
 Only news-bearing AAPL sessions are tested. The source omits 2021 news and
 most publication times lack reliable intraday precision; residual source-date
-errors may remain. One stock, one split, and 90 test days limit
-generalization. These predictive metrics do not establish causality or
-trading profitability.
+errors may remain. Delaying date-only news reduces one form of look-ahead
+risk but may discard timely information. Averaging sentiment ignores source
+quality, within-session timing, and article volume. One stock, one split, and
+90 test days limit generalization; serial dependence may make the paired
+bootstrap interval too narrow. These predictive metrics do not establish
+causality or trading profitability.
 
 ## Verified sources
 

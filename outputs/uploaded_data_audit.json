@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-08T07:20:48.228968+00:00",
+  "created_at": "2026-12-08T07:30:02.077285+00:00",
   "source_files": {
-    "news": "data\\inputs\\aapl_news_2020_2023_clean.csv",
-    "prices": "data\\inputs\\aapl_prices_2020_2023_clean.csv"
+    "news": "data/inputs/aapl_news_2020_2023_clean.csv",
+    "prices": "data/inputs/aapl_prices_2020_2023_clean.csv"
   },
   "news_audit": {
     "input_rows": 8185,

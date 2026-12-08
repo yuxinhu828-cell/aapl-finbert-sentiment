@@ -26,6 +26,24 @@ Loughran and McDonald showed that financial vocabulary can mislead general-purpo
 \subsection{Data and timing}
 The supplied AAPL extract contains 8,185 cleaned headlines from the pinned FNSPID release and 1,006 adjusted-close price sessions from the FNSPID authors' pinned price CSV \cite{fnspiddata,pricesource}. The news extract covers 2020, 2022, and 2023, with no 2021 news; 2020 coverage is limited to March--June. The upstream preparation removed duplicate URLs and headlines, invalid rows, and six titles that explicitly mention a future date relative to their source timestamp. Of the retained headlines, 8,162 have exactly midnight UTC recorded. We treat those values as date-only, since publication-time precision is unverified, and assign them to the first price session strictly after their source date. The other 23 timestamps use the first NYSE session whose scheduled close occurs at or after publication, including early-close days. News after a close or on a nontrading day moves forward. Remaining source-date errors are still possible.
 
+Table~\ref{tab:coverage} reports the uneven source-year coverage. The 2023 headlines account for @@YEAR_2023_PCT@@\% of the cleaned news sample, while 2021 contributes no observations. This matters when interpreting a test period entirely in 2023: performance across a continuous four-year news history was not evaluated.
+
+\begin{table}[t]
+\centering
+\caption{Cleaned AAPL headlines by source year}
+\label{tab:coverage}
+\begin{tabular}{lrr}
+\toprule
+Year & Headlines & Share (\%)\\
+\midrule
+2020 & @@YEAR_2020@@ & @@YEAR_2020_PCT@@\\
+2021 & 0 & 0.0\\
+2022 & @@YEAR_2022@@ & @@YEAR_2022_PCT@@\\
+2023 & @@YEAR_2023@@ & @@YEAR_2023_PCT@@\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Features, label, and models}
 For each news-bearing session $t$, the frozen FinBERT checkpoint returns positive, negative, and neutral probabilities for every headline. We compute the daily mean score
 \begin{equation}
@@ -48,7 +66,7 @@ The frozen \texttt{ProsusAI/finbert} model ran on @@DEVICE@@ with batch size @@B
 \end{figure}
 
 \subsection{Held-out prediction}
-Table~\ref{tab:metrics} compares the models on identical test dates. The majority-class accuracy on these @@TEST@@ days is @@MAJORITY@@. @@RESULT_INTERPRETATION@@ The paired bootstrap 95\% interval for $\Delta\mathrm{AUC}$ is [@@CI_LOW@@, @@CI_HIGH@@]; this interval is descriptive rather than a guarantee of generalization. Fig.~\ref{fig:roc} shows the test ROC curves.
+Table~\ref{tab:metrics} compares the models on identical test dates with an always-up majority-class baseline. This baseline has accuracy @@MAJORITY@@ and upward-class F1 @@MAJORITY_F1@@. @@RESULT_INTERPRETATION@@ The paired bootstrap 95\% interval for $\Delta\mathrm{AUC}$ is [@@CI_LOW@@, @@CI_HIGH@@]; this interval is descriptive rather than a guarantee of generalization. Figs.~\ref{fig:metricbars} and \ref{fig:roc} show the metric comparison and ROC curves.
 
 \begin{table}[t]
 \centering
@@ -58,6 +76,7 @@ Table~\ref{tab:metrics} compares the models on identical test dates. The majorit
 \toprule
 Model & Accuracy & Upward F1 & ROC-AUC\\
 \midrule
+Always up & @@MAJORITY@@ & @@MAJORITY_F1@@ & 0.500\\
 Price only (A) & @@A_ACC@@ & @@A_F1@@ & @@A_AUC@@\\
 Price + sentiment (B) & @@B_ACC@@ & @@B_F1@@ & @@B_AUC@@\\
 \bottomrule
@@ -66,13 +85,33 @@ Price + sentiment (B) & @@B_ACC@@ & @@B_F1@@ & @@B_AUC@@\\
 
 \begin{figure}[t]
 \centering
+\includegraphics[width=\columnwidth]{../outputs/model_metric_comparison.png}
+\caption{Accuracy, upward-class F1, and ROC-AUC for the two fitted models on the same test sessions. The always-up baseline is shown in Table~\ref{tab:metrics}.}
+\label{fig:metricbars}
+\end{figure}
+
+\begin{figure}[t]
+\centering
 \includegraphics[width=\columnwidth]{../outputs/roc_curves.png}
 \caption{ROC curves for both models on the same chronological test sessions.}
 \label{fig:roc}
 \end{figure}
 
+\subsection{Classification errors}
+The test set contains @@TEST_UP@@ up and @@TEST_DOWN@@ down/zero sessions. At the 0.5 threshold, Model A correctly identified @@A_TP@@ up sessions but only @@A_TN@@ down/zero sessions; it made @@A_FP@@ false-up and @@A_FN@@ false-down predictions. Model B correctly identified @@B_TP@@ up and @@B_TN@@ down/zero sessions, with @@B_FP@@ false-up and @@B_FN@@ false-down predictions. Adding sentiment therefore reduced false-up errors by @@FP_REDUCTION@@ but increased false-down errors by @@FN_INCREASE@@. Fig.~\ref{fig:confusion} displays these counts. The apparently high upward F1 scores must be read alongside the class imbalance and the models' tendency to predict the upward class.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../outputs/confusion_matrices.png}
+\caption{Held-out confusion matrices for identical AAPL test sessions. Rows are actual labels and columns are predicted labels; down includes zero returns.}
+\label{fig:confusion}
+\end{figure}
+
+\subsection{Interpretation}
+The price-only model already underperformed the always-up baseline on accuracy and upward F1. Its ROC-AUC below 0.5 also indicates poor ranking on this held-out sample. The additional sentiment feature did not repair that weakness: its ROC-AUC was lower by @@DELTA_AUC@@ and its accuracy and F1 were also lower. Because the paired bootstrap interval spans zero, this result does not establish that sentiment is generally harmful. It supports only the narrower conclusion that the specified frozen-score feature did not improve these two fitted logistic regressions on the selected test dates.
+
 \section{Limitations}
-The analysis includes only AAPL sessions with news, so it does not describe all trading days. Missing 2021 news and uneven 2020 coverage limit temporal generalization. Most publication times have date-only precision, and some source-date errors may remain despite conservative alignment. Sentiment is averaged across headlines, ignoring source quality and within-session timing. A single 90-session test, one classifier, and one stock make small performance differences uncertain. The analysis does not estimate transaction costs, profitability, or causality.
+The analysis includes only AAPL sessions with news, so it does not describe all trading days. Missing 2021 news, limited 2020 coverage, and the concentration of observations in 2023 limit temporal generalization. Most publication times have date-only precision, and some source-date errors may remain despite conservative alignment. The one-session delay for date-only records reduces one form of look-ahead risk but can also discard timely information. Sentiment is averaged across headlines, ignoring source quality, within-session timing, and the number of articles beyond the mean. A single 90-session test, one stock, one split, and a frozen classifier make small performance differences uncertain. The paired bootstrap resamples sessions as if independent; serial dependence could make its interval too narrow. No transaction costs, trading returns, or causal effects are estimated.
 
 \section{Conclusion}
 @@CONCLUSION@@
