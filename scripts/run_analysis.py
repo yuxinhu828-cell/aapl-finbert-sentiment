@@ -21,6 +21,10 @@ from sklearn.metrics import (
 from sklearn.preprocessing import StandardScaler
 
 PRICE_FEATURES = ["recent_return", "momentum_5", "volatility_5"]
+BLUE_DARK = "#174A78"
+BLUE_MEDIUM = "#397AAE"
+BLUE_LIGHT = "#86B5D7"
+BLUE_PALE = "#B8D2E5"
 
 
 def session_counts(frame: pd.DataFrame) -> dict[str, int]:
@@ -81,7 +85,7 @@ def save_figures(
         raise RuntimeError("The analysis figures require matplotlib.") from error
 
     plt.figure(figsize=(7, 4))
-    plt.hist(frame["sentiment_score"], bins=20, color="#4472c4", edgecolor="white")
+    plt.hist(frame["sentiment_score"], bins=20, color=BLUE_MEDIUM, edgecolor="white")
     plt.xlabel("Daily mean FinBERT sentiment score")
     plt.ylabel("News-bearing sessions")
     plt.title("Sentiment distribution")
@@ -92,7 +96,8 @@ def save_figures(
     counts = frame["label"].value_counts().sort_index()
     plt.figure(figsize=(5, 4))
     plt.bar(
-        ["Down / zero", "Up"], [counts.get(0, 0), counts.get(1, 0)], color=["#c0504d", "#70ad47"]
+        ["Down / zero", "Up"], [counts.get(0, 0), counts.get(1, 0)],
+        color=[BLUE_LIGHT, BLUE_DARK], edgecolor=BLUE_DARK,
     )
     plt.ylabel("Sessions")
     plt.title("Next-session label distribution")
@@ -101,10 +106,15 @@ def save_figures(
     plt.close()
 
     plt.figure(figsize=(6, 5))
-    for model_name, result in metrics["models"].items():
+    for index, (model_name, result) in enumerate(metrics["models"].items()):
         false_positive, true_positive, _ = roc_curve(result["y_true"], result["probability"])
-        plt.plot(false_positive, true_positive, label=f"{model_name} (AUC={result['roc_auc']:.3f})")
-    plt.plot([0, 1], [0, 1], "--", color="gray", linewidth=1)
+        plt.plot(
+            false_positive, true_positive,
+            color=[BLUE_DARK, BLUE_MEDIUM][index],
+            linestyle=["-", "--"][index], linewidth=2.2,
+            label=f"{model_name} (AUC={result['roc_auc']:.3f})",
+        )
+    plt.plot([0, 1], [0, 1], ":", color=BLUE_PALE, linewidth=1.4)
     plt.xlabel("False-positive rate")
     plt.ylabel("True-positive rate")
     plt.title("Held-out test ROC curves")
@@ -114,15 +124,22 @@ def save_figures(
     plt.close()
 
     figure, axes = plt.subplots(1, 2, figsize=(8, 3.5))
+    max_count = max(
+        confusion_matrix(result["y_true"], result["prediction"], labels=[0, 1]).max()
+        for result in metrics["models"].values()
+    )
     for axis, (model_name, result) in zip(axes, metrics["models"].items(), strict=True):
         matrix = confusion_matrix(result["y_true"], result["prediction"], labels=[0, 1])
-        axis.imshow(matrix, cmap="Blues")
+        axis.imshow(matrix, cmap="Blues", vmin=0, vmax=max_count)
         axis.set_title(model_name)
         axis.set_xlabel("Predicted")
         axis.set_ylabel("Actual")
         for row in range(2):
             for column in range(2):
-                axis.text(column, row, str(matrix[row, column]), ha="center", va="center")
+                axis.text(
+                    column, row, str(matrix[row, column]), ha="center", va="center",
+                    color="white" if matrix[row, column] > max_count / 2 else BLUE_DARK,
+                )
         axis.set_xticks([0, 1], ["Down", "Up"])
         axis.set_yticks([0, 1], ["Down", "Up"])
     figure.suptitle("Held-out test confusion matrices")
@@ -137,7 +154,11 @@ def save_figures(
     width = 0.35
     figure, axis = plt.subplots(figsize=(7, 4))
     for index, model_name in enumerate(model_names):
-        axis.bar(x + (index - 0.5) * width, [row[index] for row in values], width, label=model_name)
+        axis.bar(
+            x + (index - 0.5) * width, [row[index] for row in values], width,
+            label=model_name, color=[BLUE_DARK, BLUE_LIGHT][index],
+            edgecolor=BLUE_DARK, hatch=[None, "//"][index],
+        )
     axis.set_xticks(x, metric_names)
     axis.set_ylim(0, 1)
     axis.set_ylabel("Score")
